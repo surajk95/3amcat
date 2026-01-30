@@ -60,22 +60,38 @@ def pick_best_recording(recordings: List[dict]) -> dict | None:
     return best
 
 
+def build_artist_credit(credits: List[dict]) -> Optional[str]:
+    if not credits:
+        return None
+    parts: List[str] = []
+    for credit in credits:
+        name = credit.get("name")
+        joinphrase = credit.get("joinphrase", "")
+        if name:
+            parts.append(name + joinphrase)
+    return "".join(parts).strip() if parts else None
+
+
 def extract_recording_metadata(recording: dict) -> dict:
     title = recording.get("title")
     artist_credit = recording.get("artist-credit") or []
-    artist = None
-    if artist_credit:
-        artist = artist_credit[0].get("name")
+    artist = build_artist_credit(artist_credit)
     release = None
     if recording.get("releases"):
         release = recording["releases"][0]
     album = release.get("title") if release else None
-    year = release.get("date") if release else None
+    release_date = release.get("date") if release else None
+    raw_year = release_date or recording.get("first-release-date")
+    year = raw_year[:4] if raw_year else None
     release_id = release.get("id") if release else None
+    album_artist = None
+    if release and release.get("artist-credit"):
+        album_artist = build_artist_credit(release.get("artist-credit") or [])
     return {
         "title": title,
         "artist": artist,
         "album": album,
         "year": year,
         "release_id": release_id,
+        "album_artist": album_artist,
     }

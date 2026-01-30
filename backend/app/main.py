@@ -256,9 +256,9 @@ async def auto_match(req: AutoMatchRequest) -> dict:
             continue
         artist_query = normalize_query(artist)
         title_query = normalize_query(title)
-        recordings = await search_recording(title_query, artist_query, 5)
+        recordings = await search_recording(title_query, artist_query, 10)
         if not recordings:
-            recordings = await search_recording(title_query, None, 5)
+            recordings = await search_recording(title_query, None, 10)
         best = pick_best_recording(recordings)
         if not best:
             results.append(
@@ -278,6 +278,7 @@ async def auto_match(req: AutoMatchRequest) -> dict:
             "artist": meta.get("artist") or artist,
             "album": meta.get("album"),
             "year": meta.get("year"),
+            "album_artist": meta.get("album_artist"),
         }
         write_metadata(Path(row["path"]), fields)
         cur.execute(

@@ -70,6 +70,8 @@ def write_metadata(path: Path, fields: dict[str, Optional[str]]) -> None:
             id3["TPE1"] = TPE1(encoding=3, text=fields["artist"])
         if fields.get("album") is not None:
             id3["TALB"] = TALB(encoding=3, text=fields["album"])
+        if fields.get("album_artist") is not None:
+            id3["TPE2"] = TPE1(encoding=3, text=fields["album_artist"])
         if fields.get("year") is not None:
             id3["TDRC"] = TDRC(encoding=3, text=fields["year"])
         if fields.get("track_no") is not None:
@@ -92,6 +94,8 @@ def write_metadata(path: Path, fields: dict[str, Optional[str]]) -> None:
             audio["\xa9ART"] = [fields["artist"]]
         if "album" in fields and fields["album"] is not None:
             audio["\xa9alb"] = [fields["album"]]
+        if "album_artist" in fields and fields["album_artist"] is not None:
+            audio["aART"] = [fields["album_artist"]]
         if "year" in fields and fields["year"] is not None:
             audio["\xa9day"] = [fields["year"]]
         if "track_no" in fields and fields["track_no"] is not None:
@@ -107,6 +111,7 @@ def write_metadata(path: Path, fields: dict[str, Optional[str]]) -> None:
         set_tag("title", fields.get("title"))
         set_tag("artist", fields.get("artist"))
         set_tag("album", fields.get("album"))
+        set_tag("albumartist", fields.get("album_artist"))
         if fields.get("year"):
             set_tag("date", fields.get("year"))
             set_tag("year", fields.get("year"))
