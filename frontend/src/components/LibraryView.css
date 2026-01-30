@@ -1,0 +1,83 @@
+.library {
+  background: #0d0f14;
+  border: 1px solid #1f2430;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.library-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.library-filters button {
+  background: #151a24;
+  border: 1px solid #262b38;
+  color: #d7dbe6;
+  padding: 6px 12px;
+  border-radius: 10px;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.library-filters button.active {
+  background: #273044;
+  border-color: #3a4663;
+  color: #ffffff;
+}
+
+.library-count {
+  color: #9aa3b2;
+}
+
+.library-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.library-row {
+  display: grid;
+  grid-template-columns: 48px 2fr 1.2fr 1.5fr 0.6fr 0.8fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: #121621;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.library-row.header {
+  background: transparent;
+  color: #7f8798;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.cell.title .primary {
+  color: #f2f4f8;
+  font-weight: 600;
+}
+
+.cell.title .secondary {
+  color: #7f8798;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.cell.title .tertiary {
+  color: #596174;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.cell.status.done {
+  color: #55d38b;
+}
+
+.cell.status.todo {
+  color: #ff9a62;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "3amcat",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "install:all": "npm install --prefix frontend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "python -m uvicorn backend.app.main:app --reload --reload-dir backend --port 8002",
+    "dev": "npm run dev:all",
+    "predev:all": "powershell -NoProfile -Command \"$p = netstat -ano | Select-String ':3333|:8002' | ForEach-Object { ($_ -split '\\\\s+')[-1] } | Sort-Object -Unique | Where-Object { $_ -ne '0' }; $p | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }\"",
+    "dev:all": "concurrently -k \"npm run dev:backend\" \"npm run dev:frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

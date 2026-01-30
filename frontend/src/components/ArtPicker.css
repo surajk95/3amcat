@@ -1,0 +1,82 @@
+.artpicker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 10, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+.artpicker {
+  background: #0f131c;
+  border: 1px solid #273044;
+  border-radius: 18px;
+  padding: 20px;
+  width: min(760px, 90vw);
+}
+
+.artpicker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.artpicker-header h2 {
+  margin: 0;
+  color: #f0f2f8;
+}
+
+.artpicker-header button {
+  background: transparent;
+  border: 1px solid #2e374a;
+  color: #b9c0cf;
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.artpicker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.artpicker-grid button {
+  background: #121826;
+  border: 1px solid #2c3548;
+  border-radius: 14px;
+  padding: 10px;
+  color: #e2e6ef;
+  text-align: left;
+  cursor: pointer;
+}
+
+.artpicker-grid img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.artpicker-grid small {
+  display: block;
+  color: #7f8798;
+  margin-top: 4px;
+}
+
+.artpicker-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.artpicker-actions .ghost {
+  background: transparent;
+  border: 1px solid #2c3548;
+  color: #c9d0de;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
