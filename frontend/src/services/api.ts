@@ -102,3 +102,15 @@ export async function autoMatch(trackIds: string[]) {
   }
   return res.json();
 }
+
+export async function cleanTitles(trackIds: string[]) {
+  const res = await fetch(`${API_BASE}/metadata/clean-titles`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ track_ids: trackIds }),
+  });
+  if (!res.ok) {
+    throw new Error("Clean titles failed");
+  }
+  return res.json();
+}

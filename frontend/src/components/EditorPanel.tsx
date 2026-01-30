@@ -8,6 +8,7 @@ type Props = {
   onSuggestTitles: () => void;
   onSearchArt: () => void;
   onAutoMatch: () => void;
+  onCleanTitles: () => void;
 };
 
 export function EditorPanel({
@@ -17,6 +18,7 @@ export function EditorPanel({
   onSuggestTitles,
   onSearchArt,
   onAutoMatch,
+  onCleanTitles,
 }: Props) {
   const [pathsInput, setPathsInput] = useState("");
   const [rescan, setRescan] = useState(false);
@@ -61,6 +63,9 @@ export function EditorPanel({
         </button>
         <button className="ghost" disabled={selectedCount === 0} onClick={onSuggestTitles}>
           Suggest from filename
+        </button>
+        <button className="ghost" disabled={selectedCount === 0} onClick={onCleanTitles}>
+          Clean titles
         </button>
       </div>
 

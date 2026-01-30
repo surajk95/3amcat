@@ -3,6 +3,7 @@ from __future__ import annotations
 import mimetypes
 from pathlib import Path
 from typing import Optional
+import re
 
 import httpx
 from fastapi import FastAPI
@@ -40,8 +41,11 @@ BASE_DIR = Path(__file__).resolve().parent
 app = FastAPI(title="3amcat Local Music Companion")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        "http://localhost:3333",
+        "http://127.0.0.1:3333",
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -78,6 +82,10 @@ class ArtApplyRequest(BaseModel):
 
 
 class AutoMatchRequest(BaseModel):
+    track_ids: list[str]
+
+
+class CleanTitlesRequest(BaseModel):
     track_ids: list[str]
 
 
@@ -207,24 +215,62 @@ async def auto_match(req: AutoMatchRequest) -> dict:
     init_db(conn)
     cur = conn.cursor()
     updated = 0
+    results = []
+
+    def normalize_query(text: str) -> str:
+        cleaned = re.sub(r"\b(feat|ft|featuring)\b.*", "", text, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        return cleaned
+
     for track_id in req.track_ids:
         row = cur.execute(
             "SELECT path, filename, title, artist FROM tracks WHERE id = ?",
             (track_id,),
         ).fetchone()
         if not row:
+            results.append({"id": track_id, "status": "not_found"})
             continue
         artist = row["artist"]
         title = row["title"]
         if not artist or not title:
             guessed_artist, guessed_title = parse_artist_title_from_filename(row["filename"])
-            artist = artist or guessed_artist
-            title = title or guessed_title
+            if not artist and guessed_artist:
+                artist = guessed_artist
+                if guessed_title:
+                    title = guessed_title
+            if not title and guessed_title:
+                title = guessed_title
+        if artist and title:
+            artist_lower = artist.strip().lower()
+            title_lower = title.strip().lower()
+            if title_lower.startswith(f"{artist_lower} "):
+                title = title[len(artist) :].strip()
         if not artist or not title:
+            results.append(
+                {
+                    "id": track_id,
+                    "status": "missing_artist_or_title",
+                    "filename": row["filename"],
+                }
+            )
             continue
-        recordings = await search_recording(title, artist, 3)
+        artist_query = normalize_query(artist)
+        title_query = normalize_query(title)
+        recordings = await search_recording(title_query, artist_query, 5)
+        if not recordings:
+            recordings = await search_recording(title_query, None, 5)
         best = pick_best_recording(recordings)
         if not best:
+            results.append(
+                {
+                    "id": track_id,
+                    "status": "no_match",
+                    "filename": row["filename"],
+                    "artist_query": artist_query,
+                    "title_query": title_query,
+                    "recordings": len(recordings),
+                }
+            )
             continue
         meta = extract_recording_metadata(best)
         fields = {
@@ -265,5 +311,70 @@ async def auto_match(req: AutoMatchRequest) -> dict:
             except httpx.HTTPError:
                 pass
         updated += 1
+        results.append(
+            {
+                "id": track_id,
+                "status": "updated",
+                "filename": row["filename"],
+                "artist_query": artist_query,
+                "title_query": title_query,
+                "matched_title": meta.get("title"),
+                "matched_artist": meta.get("artist") or artist,
+                "matched_album": meta.get("album"),
+            }
+        )
     conn.commit()
-    return {"updated": updated}
+    return {"updated": updated, "results": results}
+
+
+@app.post("/api/metadata/clean-titles")
+def clean_titles(req: CleanTitlesRequest) -> dict:
+    conn = connect_db(BASE_DIR)
+    init_db(conn)
+    cur = conn.cursor()
+    updated = 0
+    results = []
+
+    def clean_title(title: str, artist: str) -> str:
+        title_clean = re.sub(r"\s+", " ", title).strip()
+        artist_clean = re.sub(r"\s+", " ", artist).strip()
+        if title_clean.lower().startswith(artist_clean.lower() + " "):
+            title_clean = title_clean[len(artist_clean) :].strip()
+        title_clean = re.sub(r"^[\-\|:\s]+", "", title_clean).strip()
+        return title_clean
+
+    for track_id in req.track_ids:
+        row = cur.execute(
+            "SELECT path, title, artist, filename FROM tracks WHERE id = ?",
+            (track_id,),
+        ).fetchone()
+        if not row:
+            results.append({"id": track_id, "status": "not_found"})
+            continue
+        if not row["title"] or not row["artist"]:
+            results.append({"id": track_id, "status": "missing_title_or_artist"})
+            continue
+        new_title = clean_title(row["title"], row["artist"])
+        if not new_title:
+            results.append({"id": track_id, "status": "no_change"})
+            continue
+        if new_title == row["title"]:
+            results.append({"id": track_id, "status": "no_change"})
+            continue
+        write_metadata(Path(row["path"]), {"title": new_title})
+        cur.execute(
+            "UPDATE tracks SET title = ?, processed = 1 WHERE id = ?",
+            (new_title, track_id),
+        )
+        updated += 1
+        results.append(
+            {
+                "id": track_id,
+                "status": "updated",
+                "filename": row["filename"],
+                "old_title": row["title"],
+                "new_title": new_title,
+            }
+        )
+    conn.commit()
+    return {"updated": updated, "results": results}
